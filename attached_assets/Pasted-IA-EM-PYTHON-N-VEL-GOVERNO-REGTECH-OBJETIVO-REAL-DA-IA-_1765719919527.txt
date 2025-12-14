@@ -1,0 +1,309 @@
+IA EM PYTHON — NÍVEL GOVERNO / REGTECH
+🎯 OBJETIVO REAL DA IA (ALINHADO AO PAINEL)
+
+A IA não decide sozinha.
+Ela produz evidência técnica estruturada para que:
+
+o sistema decida
+
+o humano revise
+
+o auditor entenda
+
+o juiz aceite
+
+👉 Toda saída da IA precisa responder:
+
+“Por que você acha isso?”
+“Quão confiável é essa avaliação?”
+“Em quais condições ela falha?”
+
+1️⃣ PRINCÍPIOS FUNDAMENTAIS (SEM NEGOCIAÇÃO)
+🧩 Separação obrigatória de responsabilidades
+Camada	Responsabilidade
+Modelos	Inferência técnica
+Validação	Checagem estatística
+Explainability	Evidência humana
+Qualidade de dados	Confiabilidade
+Governança	Quando confiar
+
+❌ Modelo não decide
+❌ Modelo não bloqueia
+❌ Modelo não conhece regra legal
+
+🎯 Métrica errada mata produto
+
+❌ Accuracy isolada
+❌ F1 sem contexto
+❌ ROC AUC para jurista
+
+✅ Precision por risco
+✅ Confidence calibration
+✅ Coverage vs uncertainty
+✅ False Positive crítico (política, saúde)
+
+2️⃣ ARQUITETURA PYTHON (ROBUSTA, ISOLADA)
+ml/
+ ├── core/
+ │   ├── inference/
+ │   ├── calibration/
+ │   ├── uncertainty/
+ │   ├── validation/
+ │   └── explainability/
+ ├── domains/
+ │   ├── defamation/
+ │   ├── political/
+ │   ├── misinformation/
+ │   └── impersonation/
+ ├── quality/
+ │   ├── data_checks/
+ │   ├── drift/
+ │   └── bias/
+ ├── governance/
+ │   ├── model_cards/
+ │   ├── thresholds/
+ │   └── release_policy/
+ ├── serving/
+ │   ├── api.py
+ │   └── schemas.py
+ └── registry/
+     └── mlflow/
+
+3️⃣ MODELOS AVANÇADOS (SEM CAIXA-PRETA CEGA)
+🧠 Estratégia CORRETA (GOVERNO)
+
+Ensemble heterogêneo + regras conservadoras
+
+Exemplo (texto político / difamação)
+
+Transformer fine-tuned (BERTimbau / Legal-BERT)
+
+Classificador linear (baseline explicável)
+
+Detector de padrões jurídicos (rules)
+
+Detector de IA generativa (fingerprint)
+
+👉 A decisão não confia em um modelo só.
+
+🧬 Output padrão (NUNCA só um score)
+{
+  "raw_score": 0.82,
+  "calibrated_score": 0.74,
+  "confidence": 0.91,
+  "uncertainty": 0.08,
+  "agreement": 0.87,
+  "signals": {
+    "transformer": 0.81,
+    "linear": 0.77,
+    "rules": 0.65
+  }
+}
+
+
+📌 Isso vira prova técnica, não “opinião da IA”.
+
+4️⃣ CALIBRAÇÃO (OBRIGATÓRIA EM GOVERNO)
+❗ Problema real
+
+Modelos são mal calibrados.
+
+Score ≠ probabilidade
+
+✅ Solução obrigatória
+
+Use calibration layers:
+
+Platt Scaling
+
+Isotonic Regression
+
+Temperature Scaling (LLMs)
+
+Métricas exigidas
+
+ECE (Expected Calibration Error)
+
+Brier Score
+
+Reliability Curve
+
+👉 Sem calibração, o score não entra no painel.
+
+5️⃣ UNCERTAINTY QUANTIFICATION (CRÍTICO)
+
+Governo odeia decisões confiantes e erradas.
+
+Técnicas recomendadas
+
+Monte Carlo Dropout
+
+Deep Ensembles
+
+Conformal Prediction
+
+Abstention Thresholds
+
+Output obrigatório
+{
+  "prediction": "HIGH_RISK",
+  "confidence": 0.91,
+  "uncertainty": 0.12,
+  "abstain": false
+}
+
+
+📌 Se uncertainty > threshold → HUMAN_REVIEW
+
+6️⃣ EXPLAINABILITY (SEM JARGÃO DE ML)
+Técnicas aprováveis juridicamente
+
+SHAP (texto)
+
+Integrated Gradients
+
+Keyword attribution
+
+Counterfactual snippets
+
+Output para o painel
+{
+  "top_terms": ["fraude", "eleição", "denúncia"],
+  "highlighted_spans": [
+    {
+      "text": "fraude eleitoral comprovada",
+      "impact": 0.34
+    }
+  ],
+  "summary": "Termos indicam acusação direta sem fonte verificável."
+}
+
+
+👉 Isso é o que o auditor vê.
+
+7️⃣ QUALIDADE DE DADOS (CAMADA MAIS IGNORADA)
+📊 Data Quality Gates (ANTES da inferência)
+Checks obrigatórios
+
+Idioma correto?
+
+Texto truncado?
+
+OCR confiável?
+
+Fonte conhecida?
+
+Conteúdo duplicado?
+
+Entidades públicas detectadas?
+
+Output
+{
+  "data_quality_score": 0.88,
+  "issues": ["LOW_OCR_CONFIDENCE"],
+  "usable": true
+}
+
+
+📌 Se usable=false, modelo não roda.
+
+8️⃣ DRIFT & MONITORAMENTO (EVIDENTLY)
+Tipos monitorados
+
+Input drift
+
+Prediction drift
+
+Confidence drift
+
+Concept drift (indireto)
+
+Métricas mínimas
+
+PSI
+
+KL divergence
+
+Jensen-Shannon
+
+Stability Index por feature
+
+📌 Drift não bloqueia, alerta.
+
+9️⃣ BIAS & FAIRNESS (EXIGÊNCIA REAL)
+Métricas aplicáveis
+
+False Positive Rate por grupo
+
+Equalized Odds (quando aplicável)
+
+Counterfactual fairness (limitado)
+
+📌 Resultado vira relatório, não tuning online.
+
+🔐 10️⃣ GOVERNANÇA DE MODELO (ONDE GANHA CONTRATO)
+Model Card (obrigatório)
+
+Cada versão tem:
+
+Finalidade
+
+Dataset
+
+Limitações
+
+Métricas
+
+Casos proibidos
+
+Aprovação humana
+
+Release Policy
+deploy:
+  min_precision: 0.92
+  max_fp_political: 0.03
+  max_uncertainty: 0.15
+  requires_signoff: true
+
+11️⃣ SERVING (FASTAPI — CONSERVADOR)
+Princípios
+
+Stateless
+
+Timeout curto
+
+Fallback
+
+Idempotente
+
+Versionado
+
+Endpoint exemplo
+POST /ml/text/risk-evaluate
+X-Model-Version: risk_ptbr_v3.4
+
+
+Response inclui:
+
+scores
+
+confidence
+
+uncertainty
+
+explainability
+
+data_quality
+
+model_version
+
+12️⃣ O QUE O PAINEL ANGULAR CONSOME
+Campo	Uso no painel
+calibrated_score	Risk Score
+confidence	Badge
+uncertainty	Gatilho revisão
+explainability	Tela detalhe
+data_quality	Aviso técnico
+model_version	Auditoria
+
+👉 Total alinhamento IA ↔ Frontend.
