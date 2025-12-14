@@ -55,6 +55,15 @@ class DataQualityGate:
         "entre", "era", "depois", "sem", "mesmo", "aos", "ter", "seus", "quem"
     }
     
+    EN_COMMON_WORDS = {
+        "the", "a", "an", "is", "are", "was", "were", "be", "been", "being",
+        "have", "has", "had", "do", "does", "did", "will", "would", "could",
+        "should", "may", "might", "must", "shall", "can", "need", "dare",
+        "to", "of", "in", "for", "on", "with", "at", "by", "from", "as",
+        "this", "that", "these", "those", "it", "he", "she", "they", "we",
+        "and", "or", "but", "if", "while", "because", "so", "not", "all"
+    }
+    
     PUBLIC_ENTITIES_PATTERNS = [
         r"\b(prefeito|governador|presidente|senador|deputado|ministro)\b",
         r"\b(vereador|juiz|promotor|procurador|delegado|secretário)\b",
@@ -79,17 +88,20 @@ class DataQualityGate:
         return hashlib.md5(normalized.encode()).hexdigest()
     
     def check_language(self, text: str) -> tuple[bool, float]:
-        """Check if text is in Portuguese (PT-BR)"""
+        """Check if text is in Portuguese (PT-BR) or English"""
         words = set(re.findall(r'\b\w+\b', text.lower()))
         
         if not words:
             return False, 0.0
         
         pt_count = len(words & self.PT_BR_COMMON_WORDS)
-        ratio = pt_count / min(len(words), 50)
+        en_count = len(words & self.EN_COMMON_WORDS)
         
-        is_portuguese = ratio >= 0.1
-        return is_portuguese, round(ratio, 3)
+        total_matches = pt_count + en_count
+        ratio = total_matches / min(len(words), 50)
+        
+        is_valid_language = ratio >= 0.1
+        return is_valid_language, round(ratio, 3)
     
     def check_length(self, text: str) -> tuple[bool, Dict[str, int]]:
         """Check text length validity"""
