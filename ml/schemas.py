@@ -2,11 +2,16 @@
 ML Service Schemas - Government/RegTech Level
 Standard output format for all ML responses
 """
+
 from pydantic import BaseModel, Field
 from typing import List, Optional, Dict, Any
 from datetime import datetime
 import uuid
 
+
+# ======================================================
+# SIGNALS / EXPLANATION (TEXT-LEVEL)
+# ======================================================
 
 class Signal(BaseModel):
     term: str
@@ -15,15 +20,33 @@ class Signal(BaseModel):
     context: str
 
 
+class ExplanationDetails(BaseModel):
+    critical_terms: List[str] = Field(default_factory=list)
+    score_by_segment: Dict[str, float] = Field(default_factory=dict)
+
+
+# ======================================================
+# DATA QUALITY
+# ======================================================
+
 class DataQualityInfo(BaseModel):
     score: float = Field(..., ge=0.0, le=1.0)
     usable: bool = True
     issues_found: List[str] = Field(default_factory=list)
 
 
+# ======================================================
+# ENSEMBLE / CALIBRATION
+# ======================================================
+
 class EnsembleDetails(BaseModel):
     raw_score: float = Field(..., ge=0.0, le=1.0)
-    agreement: float = Field(..., ge=0.0, le=1.0, description="Consenso entre os modelos")
+    agreement: float = Field(
+        ...,
+        ge=0.0,
+        le=1.0,
+        description="Consenso entre os modelos"
+    )
     signals: Dict[str, float] = Field(default_factory=dict)
 
 
@@ -33,18 +56,31 @@ class CalibrationDetails(BaseModel):
     brier_score: float
 
 
+# ======================================================
+# UNCERTAINTY
+# ======================================================
+
 class UncertaintyDetails(BaseModel):
     uncertainty: float = Field(..., ge=0.0, le=1.0)
-    epistemic: float = Field(..., ge=0.0, le=1.0, description="Incerteza do modelo")
-    aleatoric: float = Field(..., ge=0.0, le=1.0, description="Incerteza inerente aos dados")
+    epistemic: float = Field(
+        ...,
+        ge=0.0,
+        le=1.0,
+        description="Incerteza do modelo"
+    )
+    aleatoric: float = Field(
+        ...,
+        ge=0.0,
+        le=1.0,
+        description="Incerteza inerente aos dados"
+    )
     abstain: bool = False
     abstain_reason: Optional[str] = None
 
 
-class ExplanationDetails(BaseModel):
-    critical_terms: List[str] = Field(default_factory=list)
-    score_by_segment: Dict[str, float] = Field(default_factory=dict)
-
+# ======================================================
+# GOVERNANCE FLAGS
+# ======================================================
 
 class GovernanceFlags(BaseModel):
     political_risk_detected: bool = False
@@ -52,56 +88,31 @@ class GovernanceFlags(BaseModel):
     sensitive_content_score: float = 0.0
 
 
-class GovernmentMLResponse(BaseModel):
+# ======================================================
+# NER (🔥 USADO EM ml.text.ner)
+# ======================================================
+
+class NEREntity(BaseModel):
     """
-    Government-level ML Response
-    Complete output with all required fields for regulatory compliance
-    Compatible with NestJS/Prisma backend
+    Named Entity detected in text
     """
-    scan_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    prediction: str = Field(..., description="Risk label: HIGH_RISK, MEDIUM_RISK, LOW_RISK, NO_RISK, HUMAN_REVIEW")
-    verdict: str = Field(..., description="FAKE, REAL, UNVERIFIED, ABSTAIN")
-    
-    calibrated_score: float = Field(..., ge=0.0, le=1.0, description="Score final calibrado")
-    risk_score_percent: float = Field(..., ge=0.0, le=100.0, description="Score para display no Frontend")
-    model_version: str = Field(..., description="Versão do modelo usado")
-    inference_time_ms: float = Field(..., description="Tempo de inferência em ms")
-    
-    ensemble_details: EnsembleDetails
-    calibration_details: CalibrationDetails
-    uncertainty_details: UncertaintyDetails
-    data_quality: DataQualityInfo
-    explanation_details: ExplanationDetails
-    governance_flags: GovernanceFlags
-    
-    model_hash: str = Field(..., description="Hash do modelo para auditabilidade")
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    text: str
+    label: str
+    start: int
+    end: int
+    confidence: float = Field(..., ge=0.0, le=1.0)
 
 
-class MLResponse(BaseModel):
-    """Standard ML Response for backward compatibility"""
-    score: float = Field(..., ge=0.0, le=1.0, description="Score between 0 and 1")
-    confidence: float = Field(..., ge=0.0, le=1.0, description="Model confidence")
-    signals: List[Signal] = Field(default_factory=list, description="Detected signals")
-    model_version: str = Field(..., description="Model version used")
-    model_hash: str = Field(..., description="Model hash for auditability")
-    inference_time: float = Field(..., description="Inference time in milliseconds")
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+class NERResponse(BaseModel):
+    entities: List[NEREntity]
+    model_version: str
+    model_hash: str
+    inference_time: float
 
 
-class TextInput(BaseModel):
-    text: str = Field(..., min_length=1, max_length=50000, description="Text to analyze")
-    language: str = Field(default="pt-br", description="Language code")
-    metadata: Optional[Dict[str, Any]] = Field(default=None, description="Optional metadata")
-    domain: Optional[str] = Field(default=None, description="Domain hint: political, defamation, misinformation, impersonation")
-    source_platform: Optional[str] = Field(default=None, description="Plataforma de origem: X, TikTok, Wordpress, etc")
-    source_url: Optional[str] = Field(default=None, description="URL de origem do conteúdo")
-
-
-class ExplainRequest(BaseModel):
-    text: str = Field(..., min_length=1, max_length=50000)
-    model_type: str = Field(default="risk_classifier", description="Model type for explanation")
-
+# ======================================================
+# EXPLAINABILITY (🔥 USADO EM ml.explainability)
+# ======================================================
 
 class ExplainabilityOutput(BaseModel):
     critical_terms: List[Dict[str, Any]]
@@ -117,21 +128,168 @@ class ExplainResponse(BaseModel):
     inference_time: float
     timestamp: datetime = Field(default_factory=datetime.utcnow)
 
+# ======================================================
+# INPUT SCHEMAS (🔥 CONTRATO ÚNICO DE REQUEST)
+# ======================================================
 
-class NEREntity(BaseModel):
-    text: str
-    label: str
-    start: int
-    end: int
-    confidence: float
+class TextInput(BaseModel):
+    """
+    Standard text input for ALL ML text routes.
+    This schema MUST be used by:
+    - /ml/text/risk-evaluate
+    - /ml/text/misinformation
+    - /ml/text/impersonation
+    - /ml/text/defamation
+    """
+
+    text: str = Field(
+        ...,
+        min_length=5,
+        max_length=50000,
+        description="Text to be analyzed"
+    )
+
+    language: str = Field(
+        default="pt-br",
+        description="ISO language code"
+    )
+
+    domain: Optional[str] = Field(
+        default=None,
+        description="Optional domain hint: political, misinformation, impersonation"
+    )
+
+    metadata: Optional[Dict[str, Any]] = Field(
+        default=None,
+        description="Optional metadata (request_id, user_id, etc)"
+    )
+
+    source_platform: Optional[str] = Field(
+        default=None,
+        description="Source platform: X, TikTok, Instagram, etc"
+    )
+
+    source_url: Optional[str] = Field(
+        default=None,
+        description="Original content URL"
+    )
+
+# ======================================================
+# EXPLAINABILITY SCHEMAS (🔥 O QUE FALTAVA)
+# ======================================================
+
+class ExplainRequest(BaseModel):
+    """
+    Request schema for model explainability
+    Used by /ml/explain endpoints
+    """
+
+    scan_id: Optional[str] = Field(
+        default=None,
+        description="Scan ID returned by a previous prediction"
+    )
+
+    text: Optional[str] = Field(
+        default=None,
+        description="Raw text to explain (if scan_id is not provided)"
+    )
+
+    max_terms: int = Field(
+        default=10,
+        ge=1,
+        le=50,
+        description="Maximum number of explanation terms"
+    )
+
+    method: str = Field(
+        default="shap",
+        description="Explanation method: shap, lime, integrated_gradients"
+    )
 
 
-class NERResponse(BaseModel):
-    entities: List[NEREntity]
+class ExplainabilityOutput(BaseModel):
+    """
+    Single explanation unit
+    """
+
+    term: str
+    importance: float
+    direction: str  # positive | negative
+    position: Optional[int] = None
+
+
+class ExplainResponse(BaseModel):
+    """
+    Full explainability response
+    """
+
+    scan_id: Optional[str]
+    model_version: str
+    model_hash: str
+    method: str
+    explanations: List[ExplainabilityOutput]
+    inference_time_ms: float
+    timestamp: datetime = Field(default_factory=datetime.utcnow)
+
+# ======================================================
+# MAIN GOVERNMENT RESPONSE (CORE)
+# ======================================================
+
+class GovernmentMLResponse(BaseModel):
+    """
+    Government-level ML Response
+    Regulatory / Audit ready
+    """
+
+    scan_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+
+    prediction: str = Field(
+        ...,
+        description="HIGH_RISK, MEDIUM_RISK, LOW_RISK, NO_RISK, HUMAN_REVIEW"
+    )
+    verdict: str = Field(
+        ...,
+        description="FAKE, REAL, UNVERIFIED, ABSTAIN"
+    )
+
+    calibrated_score: float = Field(..., ge=0.0, le=1.0)
+    risk_score_percent: float = Field(..., ge=0.0, le=100.0)
+
+    model_version: str
+    inference_time_ms: float
+
+    ensemble_details: EnsembleDetails
+    calibration_details: CalibrationDetails
+    uncertainty_details: UncertaintyDetails
+    data_quality: DataQualityInfo
+    explanation_details: ExplanationDetails
+    governance_flags: GovernanceFlags
+
+    model_hash: str = Field(..., description="Hash do modelo para auditabilidade")
+    timestamp: datetime = Field(default_factory=datetime.utcnow)
+
+
+# ======================================================
+# BACKWARD COMPATIBILITY
+# ======================================================
+
+class MLResponse(BaseModel):
+    """
+    Legacy / simplified response
+    """
+
+    score: float = Field(..., ge=0.0, le=1.0)
+    confidence: float = Field(..., ge=0.0, le=1.0)
+    signals: List[Signal] = Field(default_factory=list)
     model_version: str
     model_hash: str
     inference_time: float
+    timestamp: datetime = Field(default_factory=datetime.utcnow)
 
+
+# ======================================================
+# GOVERNANCE REPORTS
+# ======================================================
 
 class DriftStatus(BaseModel):
     status: str
@@ -170,4 +328,4 @@ class ReleasePolicyResult(BaseModel):
     gates_passed: int
     gates_failed: int
     requires_signoff: bool
-    notes: str
+    notes: Optional[str] = None
